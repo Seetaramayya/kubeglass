@@ -1,6 +1,6 @@
 {
   "name": "kubeglass",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A fast, local Kubernetes dashboard in your browser. Reads your kubeconfig, no kubectl memorization needed.",
   "keywords": [
     "kubernetes",
