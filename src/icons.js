@@ -1,6 +1,6 @@
 import {
-  Bell, Box, Boxes, Briefcase, Cable, CalendarClock, Copy, Database, FileCog, FolderTree, Gauge, Globe,
-  HardDrive, KeyRound, Layers, Network, Package, Server, Ship, Waypoints, Workflow,
+  BookKey, Bell, Box, Boxes, Briefcase, Cable, CalendarClock, Copy, Database, FileCog, FolderTree, Gauge, Globe,
+  HardDrive, IdCard, KeyRound, Layers, Link, Link2, Network, Package, ScrollText, Server, Ship, ShieldCheck, Waypoints, Workflow,
 } from 'lucide-react';
 
 export const KIND_ICONS = {
@@ -22,6 +22,11 @@ export const KIND_ICONS = {
   pvcs: Cable,
   pvs: HardDrive,
   storageclasses: Package,
+  serviceaccounts: IdCard,
+  roles: ScrollText,
+  rolebindings: Link2,
+  clusterroles: BookKey,
+  clusterrolebindings: Link,
 };
 
-export const GROUP_ICONS = { Cluster: Ship, Workloads: Boxes, Config: FileCog, Network: Waypoints, Storage: HardDrive };
+export const GROUP_ICONS = { Cluster: Ship, Workloads: Boxes, Config: FileCog, Network: Waypoints, Storage: HardDrive, 'Access Control': ShieldCheck };

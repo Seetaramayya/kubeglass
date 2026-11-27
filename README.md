@@ -22,11 +22,17 @@ A fast, local Kubernetes dashboard in your browser, in the spirit of Lens. It re
 
 ## Install and run
 
-Requires Node.js 20+ and whatever auth tools your kubeconfig uses (for example the `aws` CLI for EKS).
+Requires whatever auth tools your kubeconfig uses (for example the `aws` CLI for EKS).
 
 ```sh
-npx kubeglass            # once published to npm
-# or from source:
+# Homebrew (macOS, Linux)
+brew install seetaramayya/tap/kubeglass
+kubeglass
+
+# or npm (Node.js 20+)
+npx kubeglass
+
+# or from source
 npm install
 npm start
 ```

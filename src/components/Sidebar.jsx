@@ -4,7 +4,7 @@ import { GROUP_ICONS, KIND_ICONS } from '../icons.js';
 import { compact, shortContext, storage, store } from '../util.js';
 import { useState } from 'react';
 
-const GROUPS = ['Cluster', 'Workloads', 'Config', 'Network', 'Storage'];
+const GROUPS = ['Cluster', 'Workloads', 'Config', 'Network', 'Storage', 'Access Control'];
 const ICON = 15;
 
 export default function Sidebar({ ctx, prod, kind, view, counts, onKind, onView }) {

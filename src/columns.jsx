@@ -8,6 +8,9 @@ const name = { label: 'Name', value: (o) => o.metadata.name, render: (o) => <spa
 const namespace = { label: 'Namespace', value: (o) => o.metadata.namespace || '' };
 const created = { label: 'Age', value: (o) => -new Date(o.metadata.creationTimestamp).getTime(), render: (o) => age(o.metadata.creationTimestamp), num: true };
 
+const roleRef = { label: 'Role', value: (o) => `${o.roleRef.kind}/${o.roleRef.name}` };
+const subjects = { label: 'Subjects', value: (o) => (o.subjects || []).map((x) => `${x.kind}/${x.namespace ? `${x.namespace}/` : ''}${x.name}`).join(', ') };
+
 const status = (fn) => ({ label: 'Status', value: fn, render: (o) => <Status value={fn(o)} /> });
 
 export function Status({ value, tone }) {
@@ -209,6 +212,20 @@ export const COLUMNS = {
     { label: 'Default', value: (o) => (o.metadata.annotations?.['storageclass.kubernetes.io/is-default-class'] === 'true' ? 'yes' : '') },
     created,
   ],
+  serviceaccounts: [
+    name, namespace,
+    { label: 'Secrets', value: (o) => (o.secrets || []).length },
+    created,
+  ],
+  roles: [name, namespace, { label: 'Rules', value: (o) => (o.rules || []).length }, created],
+  rolebindings: [name, namespace, roleRef, subjects, created],
+  clusterroles: [
+    name,
+    { label: 'Rules', value: (o) => (o.rules || []).length },
+    { label: 'Aggregated', value: (o) => (o.aggregationRule ? 'yes' : '') },
+    created,
+  ],
+  clusterrolebindings: [name, roleRef, subjects, created],
   nodes: [
     name,
     status(nodeStatus),

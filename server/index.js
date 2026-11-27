@@ -6,7 +6,7 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import {
   listContexts, reloadKubeconfig, listResources, countResources, readResource, deleteResource,
-  scaleResource, restartResource, describeError, httpError,
+  replaceResource, scaleResource, restartResource, describeError, httpError,
 } from './kube.js';
 import {
   streamLogs, streamExec, listPortForwards, startPortForward, stopPortForward,
@@ -30,7 +30,7 @@ export async function startServer({ port, dev = false } = {}) {
 
   app.disable('x-powered-by');
   app.use(rejectForeignHosts);
-  app.use(express.json());
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/login', (req, res) => {
     if (!sameToken(req.query.token, token)) return res.status(403).send('Invalid or expired link. Restart kubeglass and use the new link.');
@@ -56,6 +56,7 @@ export async function startServer({ port, dev = false } = {}) {
   api.get('/counts', handle((req) => countResources(req.query.context, req.query.namespace)));
   api.get('/resources/:kind', handle((req) => listResources(req.query.context, req.params.kind, req.query)));
   api.get('/resources/:kind/:namespace/:name', handle((req) => readResource(req.query.context, req.params.kind, ns(req), req.params.name)));
+  api.put('/resources/:kind/:namespace/:name', handle((req) => replaceResource(req.query.context, req.params.kind, ns(req), req.params.name, req.body)));
   api.delete('/resources/:kind/:namespace/:name', handle(async (req) => {
     await deleteResource(req.query.context, req.params.kind, ns(req), req.params.name);
     return { ok: true };

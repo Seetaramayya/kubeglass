@@ -22,6 +22,12 @@ export const KINDS = {
   pvcs: { apiVersion: 'v1', kind: 'PersistentVolumeClaim', namespaced: true, label: 'Persistent Volume Claims', group: 'Storage', kubectl: 'pvc' },
   pvs: { apiVersion: 'v1', kind: 'PersistentVolume', namespaced: false, label: 'Persistent Volumes', group: 'Storage', kubectl: 'pv' },
   storageclasses: { apiVersion: 'storage.k8s.io/v1', kind: 'StorageClass', namespaced: false, label: 'Storage Classes', group: 'Storage', kubectl: 'storageclass' },
+
+  serviceaccounts: { apiVersion: 'v1', kind: 'ServiceAccount', namespaced: true, label: 'Service Accounts', group: 'Access Control', kubectl: 'serviceaccount' },
+  roles: { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'Role', namespaced: true, label: 'Roles', group: 'Access Control', kubectl: 'role' },
+  rolebindings: { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'RoleBinding', namespaced: true, label: 'Role Bindings', group: 'Access Control', kubectl: 'rolebinding' },
+  clusterroles: { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'ClusterRole', namespaced: false, label: 'Cluster Roles', group: 'Access Control', kubectl: 'clusterrole' },
+  clusterrolebindings: { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'ClusterRoleBinding', namespaced: false, label: 'Cluster Role Bindings', group: 'Access Control', kubectl: 'clusterrolebinding' },
 };
 
 export const KIND_BY_NAME = Object.fromEntries(Object.entries(KINDS).map(([key, k]) => [k.kind, key]));

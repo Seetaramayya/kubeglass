@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { dump } from 'js-yaml';
-import { ArrowRightLeft, Bell, Code, Copy, Eye, EyeOff, FileText, History, Info, RotateCw, Scale, SquareTerminal, Terminal, Trash2, TriangleAlert, X } from 'lucide-react';
+import { dump, load } from 'js-yaml';
+import { ArrowRightLeft, Bell, Code, Copy, Eye, EyeOff, FileText, History, Info, Pencil, RotateCw, Save, Scale, SquareTerminal, Terminal, Trash2, TriangleAlert, X } from 'lucide-react';
 import { KIND_ICONS } from '../icons.js';
 import { api, resourcePath } from '../api.js';
 import { KINDS, KIND_BY_NAME, RESTARTABLE, SCALABLE } from '../../shared/kinds.js';
@@ -55,7 +55,7 @@ export default function Details({ context, item, actions, refreshSignal }) {
         {obj && tab === 'yaml' && (
           <>
             <KubectlHint command={kubectl(context, 'get', def.kubectl, item.name, nsArg, '-o yaml')} />
-            <Yaml text={dump(obj, { lineWidth: -1, noRefs: true })} />
+            <YamlTab context={context} item={item} obj={obj} onSaved={refresh} />
           </>
         )}
         {obj && tab === 'events' && <ObjectEvents context={context} obj={obj} />}
@@ -71,6 +71,68 @@ const TAB_META = {
   events: { label: 'Events', icon: <Bell size={14} /> },
   kubectl: { label: 'kubectl', icon: <Terminal size={14} /> },
 };
+
+function YamlTab({ context, item, obj, onSaved }) {
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const text = dump(obj, { lineWidth: -1, noRefs: true });
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const body = load(draft);
+      await api(resourcePath(item.kind, item.namespace, item.name), { method: 'PUT', body, query: { context } });
+      setDraft(null);
+      onSaved();
+    } catch (err) {
+      setError(err.status === 409 ? new Error('Someone else changed this object since you started editing. Cancel and edit again to get the latest version.') : err);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const cancel = () => {
+    setDraft(null);
+    setError(null);
+  };
+
+  if (draft === null) {
+    return (
+      <>
+        {item.kind !== 'events' && (
+          <div className="yaml-toolbar">
+            <button className="btn" onClick={() => setDraft(text)}><Pencil size={14} /> Edit</button>
+          </div>
+        )}
+        <Yaml text={text} />
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="yaml-toolbar">
+        <button className="btn" onClick={cancel} disabled={saving}>Cancel</button>
+        <button className="btn btn-primary" onClick={save} disabled={saving || draft === text}><Save size={14} /> {saving ? 'Saving…' : 'Save'}</button>
+      </div>
+      <ErrorBox error={error} />
+      <textarea
+        className="yaml yaml-edit"
+        value={draft}
+        spellCheck={false}
+        autoFocus
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') e.stopPropagation();
+          if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+            e.preventDefault();
+            if (!saving && draft !== text) save();
+          }
+        }}
+      />
+    </>
+  );
+}
 
 // Colors YAML keys so large manifests are scannable.
 function Yaml({ text }) {
@@ -193,6 +255,38 @@ function KindSpecific({ context, kind, obj, actions }) {
       return <DataEntries data={obj.data} />;
     case 'secrets':
       return <DataEntries data={obj.data} secret />;
+    case 'roles':
+    case 'clusterroles':
+      return <RbacRules rules={obj.rules} />;
+    case 'rolebindings':
+    case 'clusterrolebindings': {
+      const refKind = obj.roleRef.kind === 'ClusterRole' ? 'clusterroles' : 'roles';
+      return (
+        <>
+          <dl className="props">
+            <Prop label="Role">
+              <a onClick={() => actions.select(refKind, refKind === 'roles' ? ns : undefined, obj.roleRef.name)}>{obj.roleRef.kind}/{obj.roleRef.name}</a>
+            </Prop>
+          </dl>
+          <table className="table compact">
+            <thead><tr><th>Kind</th><th>Name</th><th>Namespace</th></tr></thead>
+            <tbody>
+              {(obj.subjects || []).map((s) => (
+                <tr key={`${s.kind}/${s.namespace}/${s.name}`}>
+                  <td>{s.kind}</td>
+                  <td>
+                    {s.kind === 'ServiceAccount' ? (
+                      <a onClick={() => actions.select('serviceaccounts', s.namespace || ns, s.name)}>{s.name}</a>
+                    ) : s.name}
+                  </td>
+                  <td>{s.namespace || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      );
+    }
     case 'nodes':
       return <NodeOverview context={context} obj={obj} actions={actions} />;
     case 'events':
@@ -467,6 +561,25 @@ function DataEntry({ name, value, secret }) {
       </div>
       <pre className="data-value">{shown ? text : '••••••••'}</pre>
     </div>
+  );
+}
+
+function RbacRules({ rules }) {
+  const list = (xs) => (xs?.length ? xs.join(', ') : '-');
+  return (
+    <table className="table compact">
+      <thead><tr><th>API groups</th><th>Resources</th><th>Names</th><th>Verbs</th></tr></thead>
+      <tbody>
+        {(rules || []).map((r, i) => (
+          <tr key={i}>
+            <td className="mono">{r.nonResourceURLs ? '-' : list(r.apiGroups?.map((g) => g || 'core'))}</td>
+            <td className="mono">{list(r.resources || r.nonResourceURLs)}</td>
+            <td className="mono">{list(r.resourceNames)}</td>
+            <td className="mono">{list(r.verbs)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

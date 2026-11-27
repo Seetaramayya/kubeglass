@@ -84,6 +84,16 @@ export async function deleteResource(context, key, namespace, name) {
   await configFor(context).objects.delete(spec(def, namespace, name));
 }
 
+// Full replace (like `kubectl replace`). The body's resourceVersion makes the API server reject stale edits with 409.
+export async function replaceResource(context, key, namespace, name, body) {
+  const def = kindDef(key);
+  const m = body?.metadata || {};
+  if (body?.apiVersion !== def.apiVersion || body?.kind !== def.kind) throw httpError(400, `apiVersion/kind must stay ${def.apiVersion} ${def.kind}`);
+  if (m.name !== name || (def.namespaced && m.namespace !== namespace)) throw httpError(400, 'metadata.name and metadata.namespace cannot be changed');
+  const obj = await configFor(context).objects.replace(body);
+  return slim(obj, false);
+}
+
 export async function scaleResource(context, key, namespace, name, replicas) {
   const def = kindDef(key);
   await mergePatch(context, { ...spec(def, namespace, name), spec: { replicas } });
