@@ -49,12 +49,20 @@ function quote(s) {
   return /^[\w@%+=:,./-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`;
 }
 
+// Native sidecars are init containers that keep running next to the main containers (restartPolicy: Always).
+function sidecarStatuses(pod) {
+  const names = new Set((pod.spec?.initContainers || []).filter((c) => c.restartPolicy === 'Always').map((c) => c.name));
+  return (pod.status?.initContainerStatuses || []).filter((cs) => names.has(cs.name));
+}
+
 export function podStatus(pod) {
   if (pod.metadata.deletionTimestamp) return 'Terminating';
   const st = pod.status || {};
   let reason = st.reason || st.phase || 'Unknown';
+  const sidecars = sidecarStatuses(pod);
   for (const cs of st.initContainerStatuses || []) {
     if (cs.state?.terminated?.exitCode === 0) continue;
+    if (cs.started && sidecars.includes(cs)) continue; // up and running, so not initializing anymore
     if (cs.state?.waiting?.reason && cs.state.waiting.reason !== 'PodInitializing') return `Init:${cs.state.waiting.reason}`;
     if (cs.state?.terminated) return `Init:${cs.state.terminated.reason || 'Error'}`;
     if (cs.state?.waiting || cs.state?.running) return 'Init';
