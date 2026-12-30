@@ -82,6 +82,7 @@ export async function startServer({ port, dev = false } = {}) {
   const wss = new WebSocketServer({ noServer: true });
   const streams = { '/ws/logs': streamLogs, '/ws/exec': streamExec };
   server.on('upgrade', (req, socket, head) => {
+    if (!URL.canParse(req.url, 'http://localhost')) return socket.destroy();
     const url = new URL(req.url, 'http://localhost');
     const handler = streams[url.pathname];
     if (!handler) return; // not ours (e.g. Vite HMR in dev mode)
