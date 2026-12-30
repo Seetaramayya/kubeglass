@@ -41,7 +41,8 @@ export function ConfirmDialog({ title, message, command, prod, confirmWord, acti
 
 export function PromptDialog({ title, label, initial, type = 'text', prod, commandFor, actionLabel = 'OK', onResult }) {
   const [value, setValue] = useState(String(initial ?? ''));
-  const submit = () => onResult(value);
+  const ok = type !== 'number' || /^\d+$/.test(value); // Number('') is 0, so an empty box must not go through
+  const submit = () => ok && onResult(value);
   return (
     <Modal title={title} onClose={() => onResult(null)}>
       {prod && <div className="prod-warning"><ShieldAlert size={15} /> Production cluster. Double-check before you continue.</div>}
@@ -52,7 +53,7 @@ export function PromptDialog({ title, label, initial, type = 'text', prod, comma
       {commandFor && <KubectlHint command={commandFor(value)} />}
       <div className="modal-actions">
         <button className="btn" onClick={() => onResult(null)}>Cancel</button>
-        <button className="btn btn-primary" onClick={submit}>{actionLabel}</button>
+        <button className="btn btn-primary" disabled={!ok} onClick={submit}>{actionLabel}</button>
       </div>
     </Modal>
   );
